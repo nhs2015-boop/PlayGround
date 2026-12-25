@@ -1,7 +1,7 @@
 const names=['J. Mensah','S. Okafor','Lucas Silva','Mateo Costa','N. Williams','Theo Martin','O. Diallo','K. Suzuki','E. Petrov','L. Bennett','Marco Ruiz','A. Hassan'];
-let state=JSON.parse(localStorage.getItem('footballAgent')||'null')||{budget:2400000,reputation:72,week:1,squad:[],deals:0,played:[],xp:1840,ownedClubs:[],collectedIncome:0,life:{status:"single",girlfriend:"",love:0,married:false,children:0}};
+let state=JSON.parse(localStorage.getItem('footballAgent')||'null')||{budget:2400000,reputation:72,week:1,squad:[],deals:0,played:[],xp:1840,ownedClubs:[],collectedIncome:0,life:{status:"single",girlfriend:"",love:0,married:false,children:0},properties:[]};
 let filter='All';
-if(!state.ownedClubs)state.ownedClubs=[]; if(!state.life)state.life={status:'single',girlfriend:'',love:0,married:false,children:0}; if(!state.collectedIncome)state.collectedIncome=0;
+if(!state.ownedClubs)state.ownedClubs=[]; if(!state.life)state.life={status:'single',girlfriend:'',love:0,married:false,children:0}; if(!state.collectedIncome)state.collectedIncome=0; if(!state.properties)state.properties=[]; if(!state.vehicles)state.vehicles=[]; if(!state.properties)state.properties=[];
 const market=[
  {id:1,name:'Jude Mensah',role:'FWD',age:21,rating:82,country:'🇬🇧',club:'Riverside FC',value:980000,pot:88,shirt:'FWD'},
  {id:2,name:'S. Okafor',role:'MID',age:24,rating:79,country:'🇳🇬',club:'Metro United',value:720000,pot:84,shirt:'MID'},
@@ -56,6 +56,37 @@ function renderLife(){
  document.querySelector('#familyName').textContent=life.children?(life.children+(life.children===1?' child':' children')):'No children';
  document.querySelector('#familyText').textContent=life.children?'Your growing family is thriving.':(life.married?'Ready to begin a family.':'Build a loving relationship first.');
  document.querySelector('#planBaby').disabled=!life.married;
+ renderProperties();renderVehicles();
+}
+
+const properties=[
+ {id:'city-flat',name:'City Apartment',type:'Personal Home',icon:'⌂',price:350000,weekly:0},
+ {id:'riverside-house',name:'Riverside Villa',type:'Luxury House',icon:'⌂',price:950000,weekly:12000},
+ {id:'high-street',name:'High Street Building',type:'Rental Building',icon:'▦',price:680000,weekly:56000},
+ {id:'civic-block',name:'Civic Apartment Block',type:'Rental Building',icon:'▦',price:1450000,weekly:128000},
+ {id:'corner-cafe',name:'Corner Café',type:'Restaurant',icon:'♨',price:420000,weekly:42000},
+ {id:'metro-dining',name:'Metro Dining',type:'Restaurant',icon:'♨',price:1200000,weekly:98000}
+];
+
+const vehicles=[
+ {id:'porsche',name:'Porsche 911',brand:'Sports',icon:'◆',price:165000,prestige:4},
+ {id:'range',name:'Range Rover',brand:'Luxury SUV',icon:'⬢',price:240000,prestige:5},
+ {id:'bentley',name:'Bentley Continental',brand:'Grand Tourer',icon:'◇',price:310000,prestige:7},
+ {id:'ferrari',name:'Ferrari Roma',brand:'Supercar',icon:'▲',price:580000,prestige:10}
+];
+
+function renderProperties(){
+ const grid=document.querySelector('#propertyGrid');if(!grid)return;
+ const income=state.properties.reduce((sum,id)=>sum+(properties.find(p=>p.id===id)?.weekly||0),0);
+ document.querySelector('#propertyIncome').textContent=fmt(income);
+ grid.innerHTML=properties.map(p=>{const owned=state.properties.includes(p.id);return `<article class="property-card ${owned?'owned':''}"><div class="property-icon ${p.type==='Restaurant'?'restaurant':p.type==='Rental Building'?'building':'house'}">${p.icon}</div><span>${p.type}</span><h3>${p.name}</h3><div class="property-facts"><div>Purchase<b>${fmt(p.price)}</b></div><div>${p.weekly?'Weekly income':'Lifestyle'}<b>${p.weekly?fmt(p.weekly):(owned?'Owned':'Personal')}</b></div></div><button class="${owned?'owned-btn':''}" data-buy-property="${p.id}" ${owned?'disabled':''}>${owned?'Owned':'Buy '+p.type}</button></article>`}).join('');
+}
+
+function renderVehicles(){
+ const grid=document.querySelector('#vehicleGrid');if(!grid)return;
+ const value=state.vehicles.reduce((sum,id)=>sum+(vehicles.find(v=>v.id===id)?.price||0),0);
+ document.querySelector('#garageValue').textContent=fmt(value);
+ grid.innerHTML=vehicles.map(v=>{const owned=state.vehicles.includes(v.id);return `<article class="vehicle-card ${owned?'owned':''}"><div class="vehicle-icon">${v.icon}</div><span>${v.brand}</span><h3>${v.name}</h3><div class="vehicle-facts"><div>Price<b>${fmt(v.price)}</b></div><div>Prestige<b>+${v.prestige}</b></div></div><button class="${owned?'owned-btn':''}" data-buy-vehicle="${v.id}" ${owned?'disabled':''}>${owned?'Owned':'Buy Car'}</button></article>`}).join('');
 }
 
 const fixtures=[
@@ -80,4 +111,10 @@ document.querySelector('#clubGrid').onclick=null;
 document.querySelector('#business').addEventListener('click',e=>{if(e.target.id==='collectIncome'){const income=state.ownedClubs.reduce((sum,id)=>sum+(clubs.find(c=>c.id===id)?.weekly||0),0);if(!income)return toast('Buy a club to earn weekly income');state.budget+=income;state.collectedIncome=(state.collectedIncome||0)+income;save();toast('Collected '+fmt(income)+' from your clubs')}});
 
 document.querySelector('#fixtures').onclick=e=>{const b=e.target.closest('[data-play]');if(!b)return;const i=+b.dataset.play;if(state.played.includes(i)||state.squad.length===0)return toast('Sign at least one player first');state.played.push(i);state.week=Math.min(12,state.week+(state.played.length===3?1:1));const clubIncome=state.ownedClubs.reduce((sum,id)=>sum+(clubs.find(c=>c.id===id)?.weekly||0),0);state.budget+=[180000,220000,150000][i]+clubIncome;if(clubIncome)toast('Match prize and '+fmt(clubIncome)+' club income earned');else toast('Match complete · prize money earned');state.reputation=Math.min(99,state.reputation+3);const avg=state.squad.reduce((a,p)=>a+p.rating,0)/state.squad.length;state.squad.forEach(p=>{if(p.rating<88&&Math.random()<.28)p.rating++});save();};
+
+document.querySelector('#life').addEventListener('click',e=>{
+ const pb=e.target.closest('[data-buy-property]');if(pb){const p=properties.find(x=>x.id===pb.dataset.buyProperty);if(!p||state.properties.includes(p.id))return;if(state.budget<p.price)return toast('Not enough budget to buy '+p.name);state.budget-=p.price;state.properties.push(p.id);state.reputation=Math.min(99,state.reputation+(p.type==='Personal Home'?2:4));save();renderLife();toast(p.name+' purchased!');return}
+ const vb=e.target.closest('[data-buy-vehicle]');if(vb){const v=vehicles.find(x=>x.id===vb.dataset.buyVehicle);if(!v||state.vehicles.includes(v.id))return;if(state.budget<v.price)return toast('Not enough budget to buy '+v.name);state.budget-=v.price;state.vehicles.push(v.id);state.reputation=Math.min(99,state.reputation+v.prestige);save();renderLife();toast(v.name+' added to your garage!');return}
+ if(e.target.id==='collectPropertyIncome'){const income=state.properties.reduce((sum,id)=>sum+(properties.find(p=>p.id===id)?.weekly||0),0);if(!income)return toast('Buy a rental building or restaurant to earn weekly income');state.budget+=income;save();toast('Collected '+fmt(income)+' from your properties')}
+});
 render();

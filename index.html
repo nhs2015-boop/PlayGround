@@ -30,6 +30,7 @@
       <button class="tab active" data-tab="market">Transfer Market</button>
       <button class="tab" data-tab="squad">My Players <em id="squadCount">0</em></button>
       <button class="tab" data-tab="matches">Matches <em>3</em></button>
+      <button class="tab" data-tab="business">Club Business</button>
     </nav>
 
     <section id="market" class="panel active">
@@ -47,6 +48,16 @@
     <section id="matches" class="panel">
       <div class="section-head"><div><p>PERFORMANCE</p><h1>Upcoming Fixtures</h1></div></div>
       <div class="fixtures" id="fixtures"></div>
+    </section>
+
+    <section id="business" class="panel">
+      <div class="section-head"><div><p>OWNERSHIP PORTFOLIO</p><h1>Club Business</h1></div></div>
+      <div class="business-summary">
+        <div><span>Owned Clubs</span><strong id="ownedCount">0</strong></div>
+        <div><span>Weekly Income</span><strong id="weeklyIncome">£0</strong></div>
+        <div><span>Fanbase</span><strong id="fanbase">12.4k</strong></div>
+      </div>
+      <div class="club-grid" id="clubGrid"></div>
     </section>
   </main>
 

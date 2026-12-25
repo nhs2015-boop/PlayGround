@@ -1,5 +1,5 @@
 const names=['J. Mensah','S. Okafor','Lucas Silva','Mateo Costa','N. Williams','Theo Martin','O. Diallo','K. Suzuki','E. Petrov','L. Bennett','Marco Ruiz','A. Hassan'];
-let state=JSON.parse(localStorage.getItem('footballAgent')||'null')||{budget:2400000,reputation:72,week:1,squad:[],deals:0,played:[],xp:1840};
+let state=JSON.parse(localStorage.getItem('footballAgent')||'null')||{budget:2400000,reputation:72,week:1,squad:[],deals:0,played:[],xp:1840,ownedClubs:[]};
 let filter='All';
 const market=[
  {id:1,name:'Jude Mensah',role:'FWD',age:21,rating:82,country:'🇬🇧',club:'Riverside FC',value:980000,pot:88,shirt:'FWD'},
@@ -17,11 +17,29 @@ function render(){
  document.querySelector('#activeDeals').textContent=state.deals;
  document.querySelector('#week').textContent=state.week+' / 12';
  document.querySelector('#squadCount').textContent=state.squad.length;
- renderMarket();renderSquad();renderFixtures();
+ renderMarket();renderSquad();renderFixtures();renderBusiness();
 }
 function card(p,signed=false){return `<article class="player-card ${signed?'signed':''}"><div class="portrait shirt-${p.shirt||p.role}"></div><div class="player-main"><h3>${p.name}</h3><div class="player-meta">${p.age} yrs · ${p.country||'🌍'} · ${p.role}</div>${signed?`<div class="player-meta" style="margin-top:7px">Potential <b>${p.pot}</b></div>`:''}</div>${signed?`<div class="rating">${p.rating}</div>`:`<div class="price"><div class="rating">${p.rating}</div><strong>${fmt(p.value)}</strong><button data-sign="${p.id}">Make offer</button></div>`}`}
 function renderMarket(){const grid=document.querySelector('#playerGrid');grid.innerHTML=market.filter(p=>filter==='All'||p.role===filter).map(p=>card(p)).join('');}
 function renderSquad(){const grid=document.querySelector('#squadGrid'),empty=document.querySelector('#squadEmpty');empty.style.display=state.squad.length?'none':'block';grid.style.display=state.squad.length?'grid':'none';grid.innerHTML=state.squad.map(p=>`<article class="player-card signed"><div class="portrait shirt-${p.shirt||p.role}"></div><div class="player-main"><h3>${p.name}</h3><div class="player-meta">${p.age} yrs · ${p.role} · ${p.club}</div><div class="player-meta" style="margin-top:7px">Potential <b>${p.pot}</b></div></div><div class="price"><div class="rating">${p.rating}</div><strong>${fmt(p.value)}</strong></div></article>`).join('');}
+
+const clubs=[
+ {id:'rc',name:'Riverside City',mark:'RC',division:'Division 2',price:420000,weekly:48000,stars:68},
+ {id:'ns',name:'North Stars',mark:'NS',division:'Division 2',price:680000,weekly:72000,stars:72},
+ {id:'hn',name:'Harbour North',mark:'HN',division:'Division 1',price:1250000,weekly:128000,stars:76},
+ {id:'vm',name:'Valley Metropolitan',mark:'VM',division:'Division 1',price:1800000,weekly:175000,stars:80}
+];
+
+function renderBusiness(){
+ const grid=document.querySelector('#clubGrid');
+ if(!grid)return;
+ document.querySelector('#ownedCount').textContent=state.ownedClubs.length;
+ const income=state.ownedClubs.reduce((sum,id)=>sum+(clubs.find(c=>c.id===id)?.weekly||0),0);
+ document.querySelector('#weeklyIncome').textContent=fmt(income);
+ document.querySelector('#fanbase').textContent=(12.4+state.ownedClubs.length*4.8).toFixed(1)+'k';
+ grid.innerHTML=clubs.map(c=>{const owned=state.ownedClubs.includes(c.id);return `<article class="club-card ${owned?'owned':''}"><div class="club-mark">${c.mark}</div><h3>${c.name}</h3><p>${c.division}</p><div class="club-facts"><div>Club rating<b>${c.stars}</b></div><div>Weekly income<b>${fmt(c.weekly)}</b></div><div>Price<b>${fmt(c.price)}</b></div></div><button class="${owned?'owned-btn':''}" data-buy-club="${c.id}" ${owned?'disabled':''}>${owned?'Owned':'Buy Club'}</button></article>`}).join('');
+}
+
 const fixtures=[
  {home:'Riverside FC',away:'Metro United',round:'Week '+state.week},
  {home:'North Stars',away:'Valley Rovers',round:'Week '+Math.min(state.week+1,12)},
@@ -37,5 +55,7 @@ document.querySelector('#playerGrid').onclick=e=>{const b=e.target.closest('[dat
 document.querySelector('#closeModal').onclick=()=>document.querySelector('#modal').classList.remove('open');document.querySelector('#modal').onclick=e=>{if(e.target.id==='modal')e.target.classList.remove('open')};
 document.querySelector('#refresh').onclick=()=>toast('Scouting network updated');
 document.querySelectorAll('.go-market').forEach(b=>b.onclick=()=>document.querySelector('[data-tab="market"]').click());
+document.querySelector('#clubGrid').onclick=e=>{const b=e.target.closest('[data-buy-club]');if(!b)return;const c=clubs.find(x=>x.id===b.dataset.buyClub);if(state.ownedClubs.includes(c.id))return;if(state.budget<c.price)return toast('Not enough budget to buy '+c.name);state.budget-=c.price;state.ownedClubs.push(c.id);state.reputation=Math.min(99,state.reputation+5);save();toast(c.name+' is now under your ownership!')};
+
 document.querySelector('#fixtures').onclick=e=>{const b=e.target.closest('[data-play]');if(!b)return;const i=+b.dataset.play;if(state.played.includes(i)||state.squad.length===0)return toast('Sign at least one player first');state.played.push(i);state.week=Math.min(12,state.week+(state.played.length===3?1:1));state.budget+=[180000,220000,150000][i];state.reputation=Math.min(99,state.reputation+3);const avg=state.squad.reduce((a,p)=>a+p.rating,0)/state.squad.length;state.squad.forEach(p=>{if(p.rating<88&&Math.random()<.28)p.rating++});save();toast('Match complete · prize money earned');};
 render();

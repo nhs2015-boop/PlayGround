@@ -31,6 +31,7 @@
       <button class="tab" data-tab="squad">My Players <em id="squadCount">0</em></button>
       <button class="tab" data-tab="matches">Matches <em>3</em></button>
       <button class="tab" data-tab="business">Club Business</button>
+      <button class="tab" data-tab="life">Personal Life</button>
     </nav>
 
     <section id="market" class="panel active">
@@ -58,6 +59,14 @@
         <div><span>Fanbase</span><strong id="fanbase">12.4k</strong></div>
       </div>
       <div class="club-grid" id="clubGrid"></div>
+    </section>
+    <section id="life" class="panel">
+      <div class="section-head"><div><p>LIFE OFF THE PITCH</p><h1>Personal Life</h1></div></div>
+      <div class="life-grid">
+        <article class="life-card"><div class="life-icon">♥</div><span>Relationship</span><h3 id="relationshipName">Single</h3><div class="life-meter"><i id="loveMeter" style="width:0%"></i></div><div class="life-actions"><button class="primary" data-life="date">Go on a date</button><button class="secondary" data-life="propose">Propose</button></div></article>
+        <article class="life-card"><div class="life-icon baby-icon">●</div><span>Family</span><h3 id="familyName">No children</h3><p id="familyText">Build a loving relationship first.</p><button class="secondary" id="planBaby" data-life="baby">Plan for a baby</button></article>
+        <article class="life-card"><div class="life-icon freedom-icon">✦</div><span>Freedom</span><h3>Independent</h3><p>Choose when to socialize, focus on work, or rest.</p><div class="life-actions"><button class="secondary" data-life="social">Social night</button><button class="secondary" data-life="rest">Free day</button></div></article>
+      </div>
     </section>
   </main>
 

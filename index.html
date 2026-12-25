@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Football Agent</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><div class="crest">FA</div><div><b>FOOTBALL AGENT</b><span>Transfer & Career</span></div></header>
+    </header>
+
+    <section class="dashboard">
+      <aside class="profile card">
+        <div class="agent-photo" id="agentPhoto"><div class="avatar">YOU</div><div class="status-dot"></div></div>
+        <div class="agent-info"><span>Agent</span><h2>Alex Morgan</h2><div class="level"><b>Level 4</b><span>1,840 XP</span></div><div class="xp"><i></i></div></div>
+      </aside>
+
+      <div class="stats card">
+        <div><span>Available Budget</span><strong id="budget">£2.40m</strong></div>
+        <div><span>Reputation</span><strong id="reputation">72</strong></div>
+        <div><span>Active Deals</span><strong id="activeDeals">0</strong></div>
+        <div><span>Week</span><strong id="week">1 / 12</strong></div>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="market">Transfer Market</button>
+      <button class="tab" data-tab="squad">My Players <em id="squadCount">0</em></button>
+      <button class="tab" data-tab="matches">Matches <em>3</em></button>
+    </nav>
+
+    <section id="market" class="panel active">
+      <div class="section-head"><div><p>SCOUTING NETWORK</p><h1>Available Players</h1></div><button id="refresh" class="refresh">↻ Refresh</button></div>
+      <div class="filters" id="filters"><button class="active" data-role="All">All</button><button data-role="GK">GK</button><button data-role="DEF">DEF</button><button data-role="MID">MID</button><button data-role="FWD">FWD</button></div>
+      <div class="player-grid" id="playerGrid"></div>
+    </section>
+
+    <section id="squad" class="panel">
+      <div class="section-head"><div><p>YOUR ROSTER</p><h1>Contracted Players</h1></div></div>
+      <div class="empty" id="squadEmpty"><div>＋</div><h3>No players signed yet</h3><p>Find a talent in the transfer market and sign them.</p><button class="primary go-market">Browse market</button></div>
+      <div class="player-grid" id="squadGrid"></div>
+    </section>
+
+    <section id="matches" class="panel">
+      <div class="section-head"><div><p>PERFORMANCE</p><h1>Upcoming Fixtures</h1></div></div>
+      <div class="fixtures" id="fixtures"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <div class="modal-backdrop" id="modal"><div class="modal"><button class="close" id="closeModal">×</button><div id="modalContent"></div></div></div>
+  <script src="game.js"></script>
+</body>
+</html>

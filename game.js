@@ -1,7 +1,7 @@
 const names=['J. Mensah','S. Okafor','Lucas Silva','Mateo Costa','N. Williams','Theo Martin','O. Diallo','K. Suzuki','E. Petrov','L. Bennett','Marco Ruiz','A. Hassan'];
-let state=JSON.parse(localStorage.getItem('footballAgent')||'null')||{budget:2400000,reputation:72,week:1,squad:[],deals:0,played:[],xp:1840,ownedClubs:[],collectedIncome:0};
+let state=JSON.parse(localStorage.getItem('footballAgent')||'null')||{budget:2400000,reputation:72,week:1,squad:[],deals:0,played:[],xp:1840,ownedClubs:[],collectedIncome:0,life:{status:"single",girlfriend:"",love:0,married:false,children:0}};
 let filter='All';
-if(!state.ownedClubs)state.ownedClubs=[]; if(!state.collectedIncome)state.collectedIncome=0;
+if(!state.ownedClubs)state.ownedClubs=[]; if(!state.life)state.life={status:'single',girlfriend:'',love:0,married:false,children:0}; if(!state.collectedIncome)state.collectedIncome=0;
 const market=[
  {id:1,name:'Jude Mensah',role:'FWD',age:21,rating:82,country:'🇬🇧',club:'Riverside FC',value:980000,pot:88,shirt:'FWD'},
  {id:2,name:'S. Okafor',role:'MID',age:24,rating:79,country:'🇳🇬',club:'Metro United',value:720000,pot:84,shirt:'MID'},
@@ -11,14 +11,22 @@ const market=[
  {id:6,name:'Theo Martin',role:'DEF',age:28,rating:81,country:'🇫🇷',club:'Le Havre',value:760000,pot:82,shirt:'DEF'}
 ];
 const fmt=v=>'£'+(v>=1000000?(v/1000000).toFixed(2)+'m':Math.round(v/1000)+'k');
-function save(){localStorage.setItem('footballAgent',JSON.stringify(state));render();}
+function save(){localStorage.setItem('footballAgent',JSON.stringify(state));document.querySelector('#life').addEventListener('click',e=>{const b=e.target.closest('[data-life]');if(!b)return;const action=b.dataset.life;const life=state.life;
+ if(action==='date'){if(life.status==='single'){life.status='dating';life.girlfriend=['Mia','Sophia','Isabella','Nora'][Math.floor(Math.random()*4)];life.love=25;toast('You met '+life.girlfriend+' · a new relationship began')}else{life.love=Math.min(100,life.love+12);toast('A lovely date with '+life.girlfriend)}}
+ if(action==='propose'){if(life.status==='dating'&&life.love>=70){if(state.budget<80000)return toast('An engagement needs £80k');state.budget-=80000;life.married=true;life.love=100;state.reputation=Math.min(99,state.reputation+8);toast('Married to '+life.girlfriend+'!')}else toast(life.status==='single'?'Start a relationship first':'Build the relationship to 70% before proposing')}
+ if(action==='baby'){if(!life.married)return toast('Marriage is required to plan a family');if(state.budget<120000)return toast('Family support requires £120k');state.budget-=120000;life.children=Math.min(3,life.children+1);life.love=Math.min(100,life.love+10);toast('A baby joined the family!')}
+ if(action==='social'){life.love=Math.min(100,life.love+5);state.reputation=Math.min(99,state.reputation+1);toast('You enjoyed a social night')}
+ if(action==='rest'){life.love=Math.min(100,life.love+8);toast('A free day brought balance')}
+ save();renderLife();});
+
+render();}
 function render(){
  document.querySelector('#budget').textContent=fmt(state.budget);
  document.querySelector('#reputation').textContent=state.reputation;
  document.querySelector('#activeDeals').textContent=state.deals;
  document.querySelector('#week').textContent=state.week+' / 12';
  document.querySelector('#squadCount').textContent=state.squad.length;
- renderMarket();renderSquad();renderFixtures();renderBusiness();
+ renderMarket();renderSquad();renderFixtures();renderBusiness();renderLife();
 }
 function card(p,signed=false){return `<article class="player-card ${signed?'signed':''}"><div class="portrait shirt-${p.shirt||p.role}"></div><div class="player-main"><h3>${p.name}</h3><div class="player-meta">${p.age} yrs · ${p.country||'🌍'} · ${p.role}</div>${signed?`<div class="player-meta" style="margin-top:7px">Potential <b>${p.pot}</b></div>`:''}</div>${signed?`<div class="rating">${p.rating}</div>`:`<div class="price"><div class="rating">${p.rating}</div><strong>${fmt(p.value)}</strong><button data-sign="${p.id}">Make offer</button></div>`}`}
 function renderMarket(){const grid=document.querySelector('#playerGrid');grid.innerHTML=market.filter(p=>filter==='All'||p.role===filter).map(p=>card(p)).join('');}
@@ -39,6 +47,15 @@ function renderBusiness(){
  document.querySelector('#weeklyIncome').textContent=fmt(income);
  document.querySelector('#fanbase').textContent=(12.4+state.ownedClubs.length*4.8).toFixed(1)+'k';
  grid.innerHTML=clubs.map(c=>{const owned=state.ownedClubs.includes(c.id);return `<article class="club-card ${owned?'owned':''}"><div class="club-mark">${c.mark}</div><h3>${c.name}</h3><p>${c.division}</p><div class="club-facts"><div>Club rating<b>${c.stars}</b></div><div>Weekly income<b>${fmt(c.weekly)}</b></div><div>Price<b>${fmt(c.price)}</b></div></div><button class="${owned?'owned-btn':''}" data-buy-club="${c.id}" ${owned?'disabled':''}>${owned?'Owned':'Buy Club'}</button></article>`}).join('');
+}
+
+function renderLife(){
+ const life=state.life;const r=document.querySelector('#relationshipName');if(!r)return;
+ r.textContent=life.married?'Married':(life.status==='dating'?life.girlfriend:'Single');
+ document.querySelector('#loveMeter').style.width=life.love+'%';
+ document.querySelector('#familyName').textContent=life.children?(life.children+(life.children===1?' child':' children')):'No children';
+ document.querySelector('#familyText').textContent=life.children?'Your growing family is thriving.':(life.married?'Ready to begin a family.':'Build a loving relationship first.');
+ document.querySelector('#planBaby').disabled=!life.married;
 }
 
 const fixtures=[

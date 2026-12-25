@@ -17,7 +17,7 @@ document.querySelector('#life').addEventListener('click',e=>{const personButton=
  if(action==='date'){if(life.status==='single')return toast('Choose someone you like from the profiles below');life.love=Math.min(100,life.love+12);toast('A lovely date with '+life.girlfriend)}
  if(action==='propose'){if(life.status==='dating'&&life.love>=70){if(state.budget<80000)return toast('An engagement needs £80k');state.budget-=80000;life.married=true;life.love=100;state.reputation=Math.min(99,state.reputation+8);toast('Married to '+life.girlfriend+'!')}else toast(life.status==='single'?'Start a relationship first':'Build the relationship to 70% before proposing')}
  if(action==='romance'){if(life.status==='single')return toast('Start a relationship before planning a romantic evening');if(state.budget<15000)return toast('A romantic evening needs £15k');state.budget-=15000;life.love=Math.min(100,life.love+18);toast('A memorable romantic evening with '+life.girlfriend+' ♥')}
- if(action==='baby'){if(!life.married)return toast('Marriage is required to plan a family');if(state.budget<120000)return toast('Family support requires £120k');state.budget-=120000;life.children=Math.min(3,life.children+1);life.love=Math.min(100,life.love+10);toast('A baby joined the family!')}
+ if(action==='baby'){if(!life.married)return toast('Marriage is required to plan a family');if(life.children>=3)return toast('Your family is complete');if(state.budget<120000)return toast('Welcoming a baby requires £120k');state.budget-=120000;life.children++;life.love=Math.min(100,life.love+10);toast(life.children===1?'A baby joined the family!':'A new baby joined the family!')}
  if(action==='social'){life.love=Math.min(100,life.love+5);state.reputation=Math.min(99,state.reputation+1);toast('You enjoyed a social night')}
  if(action==='rest'){life.love=Math.min(100,life.love+8);toast('A free day brought balance')}
  save();});
@@ -76,8 +76,9 @@ function renderLife(){
  document.querySelector('#romanceAction').disabled=life.status==='single';
  document.querySelector('#loveMeter').style.width=life.love+'%';
  document.querySelector('#familyName').textContent=life.children?(life.children+(life.children===1?' child':' children')):'No children';
- document.querySelector('#familyText').textContent=life.children?'Your growing family is thriving.':(life.married?'Ready to begin a family.':'Build a loving relationship first.');
- document.querySelector('#planBaby').disabled=!life.married;
+ document.querySelector('#familyText').textContent=life.children?'Your growing family is thriving.':(life.married?'Ready to welcome a baby.':'Build a loving relationship first.');
+ document.querySelector('#planBaby').disabled=!life.married||life.children>=3;
+ document.querySelector('#planBaby').textContent=life.children>=3?'Family complete':'Plan for a baby · £120k';
  renderDatingOptions();renderProperties();renderVehicles();renderInvestments();
 }
 

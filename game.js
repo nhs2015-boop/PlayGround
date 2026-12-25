@@ -1,7 +1,7 @@
 const names=['J. Mensah','S. Okafor','Lucas Silva','Mateo Costa','N. Williams','Theo Martin','O. Diallo','K. Suzuki','E. Petrov','L. Bennett','Marco Ruiz','A. Hassan'];
 let state=JSON.parse(localStorage.getItem('footballAgent')||'null')||{budget:2400000,reputation:72,week:1,squad:[],deals:0,played:[],xp:1840,ownedClubs:[],collectedIncome:0,life:{status:"single",girlfriend:"",love:0,married:false,children:0},properties:[]};
 let filter='All';
-if(!state.ownedClubs)state.ownedClubs=[]; if(!state.life)state.life={status:'single',girlfriend:'',love:0,married:false,children:0}; if(!state.collectedIncome)state.collectedIncome=0; if(!state.properties)state.properties=[]; if(!state.vehicles)state.vehicles=[]; if(!state.shares)state.shares=[]; if(state.clubIncomeCollectedWeek===undefined)state.clubIncomeCollectedWeek=0; if(state.propertyIncomeCollectedWeek===undefined)state.propertyIncomeCollectedWeek=0; if(state.dividendCollectedWeek===undefined)state.dividendCollectedWeek=0;
+if(!state.ownedClubs)state.ownedClubs=[]; if(!state.life)state.life={status:'single',girlfriend:'',love:0,married:false,children:0}; if(!state.collectedIncome)state.collectedIncome=0; if(!state.properties)state.properties=[]; if(!state.restaurantLevels||typeof state.restaurantLevels!=='object'||Array.isArray(state.restaurantLevels))state.restaurantLevels={}; Object.keys(state.restaurantLevels).forEach(id=>{state.restaurantLevels[id]=Math.max(0,Math.min(4,Math.floor(Number(state.restaurantLevels[id])||0)))}); if(!state.vehicles)state.vehicles=[]; if(!state.shares)state.shares=[]; if(state.clubIncomeCollectedWeek===undefined)state.clubIncomeCollectedWeek=0; if(state.propertyIncomeCollectedWeek===undefined)state.propertyIncomeCollectedWeek=0; if(state.dividendCollectedWeek===undefined)state.dividendCollectedWeek=0;
 const childNames=['Avery','Jordan','Riley','Casey','Taylor','Morgan'];
 const childTalents=['Footballer','Musician','Artist','Scientist','Leader'];
 const talentStages=['Curious','Promising','Gifted','Prodigy','Ultimate'];
@@ -130,8 +130,15 @@ const properties=[
  {id:'high-street',name:'High Street Building',type:'Rental Building',icon:'▦',price:680000,weekly:56000},
  {id:'civic-block',name:'Civic Apartment Block',type:'Rental Building',icon:'▦',price:1450000,weekly:128000},
  {id:'corner-cafe',name:'Corner Café',type:'Restaurant',icon:'♨',price:420000,weekly:42000},
- {id:'metro-dining',name:'Metro Dining',type:'Restaurant',icon:'♨',price:1200000,weekly:98000}
+ {id:'metro-dining',name:'Metro Dining',type:'Restaurant',icon:'♨',price:1200000,weekly:98000},
+ {id:'crown-table',name:'The Crown Table',type:'Restaurant',icon:'♨',price:1850000,weekly:165000},
+ {id:'grand-orchid',name:'Grand Orchid',type:'Restaurant',icon:'♨',price:3250000,weekly:285000}
 ];
+const restaurantTiers=['Independent','Local Favourite','City Landmark','Signature Dining','Ultimate Restaurant'];
+const restaurantUpgradeCosts=[150000,350000,750000,1500000];
+const restaurantIncomeMultipliers=[1,1.35,1.8,2.4,3.2];
+function restaurantLevel(id){return Math.max(0,Math.min(4,Math.floor(Number(state.restaurantLevels[id])||0)))}
+function propertyWeeklyIncome(property){if(!property)return 0;return property.type==='Restaurant'?Math.round(property.weekly*restaurantIncomeMultipliers[restaurantLevel(property.id)]/1000)*1000:property.weekly}
 
 const vehicles=[
  {id:'porsche',name:'Porsche 911',brand:'Sports',icon:'◆',price:165000,prestige:4},
@@ -142,9 +149,9 @@ const vehicles=[
 
 function renderProperties(){
  const grid=document.querySelector('#propertyGrid');if(!grid)return;
- const income=state.properties.reduce((sum,id)=>sum+(properties.find(p=>p.id===id)?.weekly||0),0);
+ const income=state.properties.reduce((sum,id)=>sum+propertyWeeklyIncome(properties.find(p=>p.id===id)),0);
  document.querySelector('#propertyIncome').textContent=fmt(income);
- grid.innerHTML=properties.map(p=>{const owned=state.properties.includes(p.id);return `<article class="property-card ${owned?'owned':''}"><div class="property-icon ${p.type==='Restaurant'?'restaurant':p.type==='Rental Building'?'building':'house'}">${p.icon}</div><span>${p.type}</span><h3>${p.name}</h3><div class="property-facts"><div>Purchase<b>${fmt(p.price)}</b></div><div>${p.weekly?'Weekly income':'Lifestyle'}<b>${p.weekly?fmt(p.weekly):(owned?'Owned':'Personal')}</b></div></div><button class="${owned?'owned-btn':''}" data-buy-property="${p.id}" ${owned?'disabled':''}>${owned?'Owned':'Buy '+p.type}</button></article>`}).join('');
+ grid.innerHTML=properties.map(p=>{const owned=state.properties.includes(p.id),isRestaurant=p.type==='Restaurant',level=isRestaurant?restaurantLevel(p.id):0,tier=isRestaurant?restaurantTiers[level]:'';const incomeValue=propertyWeeklyIncome(p),upgradeButton=isRestaurant&&owned?(level===4?`<button class="restaurant-upgrade owned-btn" disabled>Ultimate Restaurant reached</button>`:`<button class="restaurant-upgrade" data-upgrade-restaurant="${p.id}">Upgrade · ${fmt(restaurantUpgradeCosts[level])}</button>`):`<button class="${owned?'owned-btn':''}" data-buy-property="${p.id}" ${owned?'disabled':''}>${owned?'Owned':'Buy '+p.type}</button>`;return `<article class="property-card ${owned?'owned':''}"><div class="property-icon ${isRestaurant?'restaurant':p.type==='Rental Building'?'building':'house'}">${p.icon}</div><span>${p.type}</span><h3>${p.name}</h3><div class="property-facts"><div>${owned&&isRestaurant?'Weekly income':'Purchase'}<b>${owned&&isRestaurant?fmt(incomeValue):fmt(p.price)}</b></div><div>${isRestaurant&&owned?'Restaurant tier':p.weekly?'Weekly income':'Lifestyle'}<b>${isRestaurant&&owned?tier:p.weekly?fmt(p.weekly):(owned?'Owned':'Personal')}</b></div></div>${upgradeButton}</article>`}).join('');
 }
 
 function renderVehicles(){
@@ -181,7 +188,8 @@ document.querySelector('#life').addEventListener('click',e=>{
  const sb=e.target.closest('[data-buy-share]');if(sb){const share=investments.find(x=>x.id===sb.dataset.buyShare);if(!share||state.shares.includes(share.id))return;if(state.budget<share.price)return toast('Not enough budget to buy '+share.name);state.budget-=share.price;state.shares.push(share.id);save();renderLife();toast(share.symbol+' shares purchased!');return}
  const pb=e.target.closest('[data-buy-property]');if(pb){const p=properties.find(x=>x.id===pb.dataset.buyProperty);if(!p||state.properties.includes(p.id))return;if(state.budget<p.price)return toast('Not enough budget to buy '+p.name);state.budget-=p.price;state.properties.push(p.id);state.reputation=Math.min(99,state.reputation+(p.type==='Personal Home'?2:4));save();renderLife();toast(p.name+' purchased!');return}
  const vb=e.target.closest('[data-buy-vehicle]');if(vb){const v=vehicles.find(x=>x.id===vb.dataset.buyVehicle);if(!v||state.vehicles.includes(v.id))return;if(state.budget<v.price)return toast('Not enough budget to buy '+v.name);state.budget-=v.price;state.vehicles.push(v.id);state.reputation=Math.min(99,state.reputation+v.prestige);save();renderLife();toast(v.name+' added to your garage!');return}
- if(e.target.id==='collectPropertyIncome'){const income=state.properties.reduce((sum,id)=>sum+(properties.find(p=>p.id===id)?.weekly||0),0);if(!income)return toast('Buy a rental building or restaurant to earn weekly income');if(state.propertyIncomeCollectedWeek===state.week)return toast('This week’s property income has already been collected');state.budget+=income;state.propertyIncomeCollectedWeek=state.week;save();toast('Collected '+fmt(income)+' from your properties')}
+ const ub=e.target.closest('[data-upgrade-restaurant]');if(ub){const p=properties.find(x=>x.id===ub.dataset.upgradeRestaurant);if(!p||p.type!=='Restaurant'||!state.properties.includes(p.id))return;const level=restaurantLevel(p.id);if(level>=4)return;if(state.budget<restaurantUpgradeCosts[level])return toast('Not enough budget to upgrade '+p.name);state.budget-=restaurantUpgradeCosts[level];state.restaurantLevels[p.id]=level+1;save();renderLife();toast(p.name+' upgraded to '+restaurantTiers[level+1]+'!');return}
+  if(e.target.id==='collectPropertyIncome'){const income=state.properties.reduce((sum,id)=>sum+propertyWeeklyIncome(properties.find(p=>p.id===id)),0);if(!income)return toast('Buy a rental building or restaurant to earn weekly income');if(state.propertyIncomeCollectedWeek===state.week)return toast('This week’s property income has already been collected');state.budget+=income;state.propertyIncomeCollectedWeek=state.week;save();toast('Collected '+fmt(income)+' from your properties')}
  if(e.target.id==='collectDividends'){const income=state.shares.reduce((sum,id)=>sum+(investments.find(s=>s.id===id)?.weekly||0),0);if(!income)return toast('Buy shares to earn dividends');if(state.dividendCollectedWeek===state.week)return toast('This week’s dividends have already been collected');state.budget+=income;state.dividendCollectedWeek=state.week;save();toast('Collected '+fmt(income)+' in dividends')}
 });
 render();

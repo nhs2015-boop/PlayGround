@@ -1,7 +1,7 @@
 const names=['J. Mensah','S. Okafor','Lucas Silva','Mateo Costa','N. Williams','Theo Martin','O. Diallo','K. Suzuki','E. Petrov','L. Bennett','Marco Ruiz','A. Hassan'];
 let state=JSON.parse(localStorage.getItem('footballAgent')||'null')||{budget:2400000,reputation:72,week:1,squad:[],deals:0,played:[],xp:1840,ownedClubs:[],collectedIncome:0,life:{status:"single",girlfriend:"",love:0,married:false,children:0},properties:[]};
 let filter='All';
-if(!state.ownedClubs)state.ownedClubs=[]; if(!state.life)state.life={status:'single',girlfriend:'',love:0,married:false,children:0}; if(!state.collectedIncome)state.collectedIncome=0; if(!state.properties)state.properties=[]; if(!state.vehicles)state.vehicles=[]; if(!state.properties)state.properties=[];
+if(!state.ownedClubs)state.ownedClubs=[]; if(!state.life)state.life={status:'single',girlfriend:'',love:0,married:false,children:0}; if(!state.collectedIncome)state.collectedIncome=0; if(!state.properties)state.properties=[]; if(!state.vehicles)state.vehicles=[]; if(!state.shares)state.shares=[]; if(state.clubIncomeCollectedWeek===undefined)state.clubIncomeCollectedWeek=0; if(state.propertyIncomeCollectedWeek===undefined)state.propertyIncomeCollectedWeek=0; if(state.dividendCollectedWeek===undefined)state.dividendCollectedWeek=0;
 const market=[
  {id:1,name:'Jude Mensah',role:'FWD',age:21,rating:82,country:'🇬🇧',club:'Riverside FC',value:980000,pot:88,shirt:'FWD'},
  {id:2,name:'S. Okafor',role:'MID',age:24,rating:79,country:'🇳🇬',club:'Metro United',value:720000,pot:84,shirt:'MID'},
@@ -11,15 +11,17 @@ const market=[
  {id:6,name:'Theo Martin',role:'DEF',age:28,rating:81,country:'🇫🇷',club:'Le Havre',value:760000,pot:82,shirt:'DEF'}
 ];
 const fmt=v=>'£'+(v>=1000000?(v/1000000).toFixed(2)+'m':Math.round(v/1000)+'k');
-function save(){localStorage.setItem('footballAgent',JSON.stringify(state));document.querySelector('#life').addEventListener('click',e=>{const b=e.target.closest('[data-life]');if(!b)return;const action=b.dataset.life;const life=state.life;
- if(action==='date'){if(life.status==='single'){life.status='dating';life.girlfriend=['Mia','Sophia','Isabella','Nora'][Math.floor(Math.random()*4)];life.love=25;toast('You met '+life.girlfriend+' · a new relationship began')}else{life.love=Math.min(100,life.love+12);toast('A lovely date with '+life.girlfriend)}}
+function save(){localStorage.setItem('footballAgent',JSON.stringify(state));render();}
+
+document.querySelector('#life').addEventListener('click',e=>{const personButton=e.target.closest('[data-date-person]');if(personButton){const person=datingOptions.find(x=>x.name===personButton.dataset.datePerson);const life=state.life;if(!person)return;if(life.status==='single'){life.status='dating';life.girlfriend=person.name;life.love=25;toast('You asked '+person.name+' out · your relationship began')}else if(life.girlfriend===person.name){life.love=Math.min(100,life.love+12);toast('A lovely date with '+person.name)}else return toast('You are already seeing someone');save();return}const b=e.target.closest('[data-life]');if(!b)return;const action=b.dataset.life;const life=state.life;
+ if(action==='date'){if(life.status==='single')return toast('Choose someone you like from the profiles below');life.love=Math.min(100,life.love+12);toast('A lovely date with '+life.girlfriend)}
  if(action==='propose'){if(life.status==='dating'&&life.love>=70){if(state.budget<80000)return toast('An engagement needs £80k');state.budget-=80000;life.married=true;life.love=100;state.reputation=Math.min(99,state.reputation+8);toast('Married to '+life.girlfriend+'!')}else toast(life.status==='single'?'Start a relationship first':'Build the relationship to 70% before proposing')}
+ if(action==='romance'){if(life.status==='single')return toast('Start a relationship before planning a romantic evening');if(state.budget<15000)return toast('A romantic evening needs £15k');state.budget-=15000;life.love=Math.min(100,life.love+18);toast('A memorable romantic evening with '+life.girlfriend+' ♥')}
  if(action==='baby'){if(!life.married)return toast('Marriage is required to plan a family');if(state.budget<120000)return toast('Family support requires £120k');state.budget-=120000;life.children=Math.min(3,life.children+1);life.love=Math.min(100,life.love+10);toast('A baby joined the family!')}
  if(action==='social'){life.love=Math.min(100,life.love+5);state.reputation=Math.min(99,state.reputation+1);toast('You enjoyed a social night')}
  if(action==='rest'){life.love=Math.min(100,life.love+8);toast('A free day brought balance')}
- save();renderLife();});
+ save();});
 
-render();}
 function render(){
  document.querySelector('#budget').textContent=fmt(state.budget);
  document.querySelector('#reputation').textContent=state.reputation;
@@ -49,14 +51,48 @@ function renderBusiness(){
  grid.innerHTML=clubs.map(c=>{const owned=state.ownedClubs.includes(c.id);return `<article class="club-card ${owned?'owned':''}"><div class="club-mark">${c.mark}</div><h3>${c.name}</h3><p>${c.division}</p><div class="club-facts"><div>Club rating<b>${c.stars}</b></div><div>Weekly income<b>${fmt(c.weekly)}</b></div><div>Price<b>${fmt(c.price)}</b></div></div><button class="${owned?'owned-btn':''}" data-buy-club="${c.id}" ${owned?'disabled':''}>${owned?'Owned':'Buy Club'}</button></article>`}).join('');
 }
 
+const datingOptions=[
+ {name:'Mia',age:27,career:'Sports journalist',interests:'Football · weekend trips',initials:'M'},
+ {name:'Sophia',age:25,career:'Architect',interests:'Architecture · art galleries',initials:'S'},
+ {name:'Isabella',age:26,career:'Chef',interests:'New restaurants · travel',initials:'I'},
+ {name:'Nora',age:24,career:'Musician',interests:'Live music · cinema',initials:'N'}
+];
+
+function renderDatingOptions(){
+ const grid=document.querySelector('#datingGrid');if(!grid)return;
+ const life=state.life;
+ grid.innerHTML=datingOptions.map(person=>{
+  const current=life.girlfriend===person.name&&(life.status==='dating'||life.married);
+  const unavailable=!current&&life.status!=='single';
+  const label=current?'Go on a date':unavailable?'Unavailable':'Ask out';
+  return `<article class="dating-card ${current?'current-date':''}"><div class="dating-avatar">${person.initials}</div><div class="dating-info"><span>${person.age} · ${person.career}</span><h3>${person.name}</h3><p>${person.interests}</p></div><button data-date-person="${person.name}" ${unavailable?'disabled':''}>${label}</button></article>`;
+ }).join('');
+}
+
 function renderLife(){
  const life=state.life;const r=document.querySelector('#relationshipName');if(!r)return;
  r.textContent=life.married?'Married':(life.status==='dating'?life.girlfriend:'Single');
+ document.querySelector('#dateAction').textContent=life.status==='single'?'Choose someone to date':'Go on a date';
+ document.querySelector('#romanceAction').disabled=life.status==='single';
  document.querySelector('#loveMeter').style.width=life.love+'%';
  document.querySelector('#familyName').textContent=life.children?(life.children+(life.children===1?' child':' children')):'No children';
  document.querySelector('#familyText').textContent=life.children?'Your growing family is thriving.':(life.married?'Ready to begin a family.':'Build a loving relationship first.');
  document.querySelector('#planBaby').disabled=!life.married;
- renderProperties();renderVehicles();
+ renderDatingOptions();renderProperties();renderVehicles();renderInvestments();
+}
+
+const investments=[
+ {id:'green-sport',symbol:'GSP',name:'Green Sport Energy',sector:'Clean Energy',price:180000,weekly:9000,change:'+2.4%'},
+ {id:'metro-media',symbol:'MMM',name:'Metro Media Group',sector:'Entertainment',price:320000,weekly:14500,change:'+1.8%'},
+ {id:'urban-retail',symbol:'URB',name:'Urban Retail PLC',sector:'Consumer',price:500000,weekly:22000,change:'+3.1%'},
+ {id:'nexus-tech',symbol:'NTC',name:'Nexus Tech',sector:'Technology',price:750000,weekly:33000,change:'+4.6%'}
+];
+
+function renderInvestments(){
+ const grid=document.querySelector('#investmentGrid');if(!grid)return;
+ const income=state.shares.reduce((sum,id)=>sum+(investments.find(s=>s.id===id)?.weekly||0),0);
+ document.querySelector('#dividendIncome').textContent=fmt(income);
+ grid.innerHTML=investments.map(s=>{const owned=state.shares.includes(s.id);return `<article class="investment-card ${owned?'owned':''}"><div class="share-symbol">${s.symbol}</div><span>${s.sector}</span><h3>${s.name}</h3><div class="investment-facts"><div>Share price<b>${fmt(s.price)}</b></div><div>Weekly dividend<b>${fmt(s.weekly)}</b></div></div><div class="share-change">${s.change} this week</div><button class="${owned?'owned-btn':''}" data-buy-share="${s.id}" ${owned?'disabled':''}>${owned?'Owned':'Buy Shares'}</button></article>`}).join('');
 }
 
 const properties=[
@@ -108,13 +144,15 @@ document.querySelectorAll('.go-market').forEach(b=>b.onclick=()=>document.queryS
 
 document.querySelector('#clubGrid').addEventListener('click',e=>{const b=e.target.closest('[data-buy-club]');if(!b)return;const c=clubs.find(x=>x.id===b.dataset.buyClub);if(state.ownedClubs.includes(c.id))return;if(state.budget<c.price)return toast('Not enough budget to buy '+c.name);state.budget-=c.price;state.ownedClubs.push(c.id);state.reputation=Math.min(99,state.reputation+5);save();toast(c.name+' is now under your ownership!')});
 document.querySelector('#clubGrid').onclick=null;
-document.querySelector('#business').addEventListener('click',e=>{if(e.target.id==='collectIncome'){const income=state.ownedClubs.reduce((sum,id)=>sum+(clubs.find(c=>c.id===id)?.weekly||0),0);if(!income)return toast('Buy a club to earn weekly income');state.budget+=income;state.collectedIncome=(state.collectedIncome||0)+income;save();toast('Collected '+fmt(income)+' from your clubs')}});
+document.querySelector('#business').addEventListener('click',e=>{if(e.target.id==='collectIncome'){const income=state.ownedClubs.reduce((sum,id)=>sum+(clubs.find(c=>c.id===id)?.weekly||0),0);if(!income)return toast('Buy a club to earn weekly income');if(state.clubIncomeCollectedWeek===state.week)return toast('This week’s club income has already been collected');state.budget+=income;state.collectedIncome=(state.collectedIncome||0)+income;state.clubIncomeCollectedWeek=state.week;save();toast('Collected '+fmt(income)+' from your clubs')}});
 
-document.querySelector('#fixtures').onclick=e=>{const b=e.target.closest('[data-play]');if(!b)return;const i=+b.dataset.play;if(state.played.includes(i)||state.squad.length===0)return toast('Sign at least one player first');state.played.push(i);state.week=Math.min(12,state.week+(state.played.length===3?1:1));const clubIncome=state.ownedClubs.reduce((sum,id)=>sum+(clubs.find(c=>c.id===id)?.weekly||0),0);state.budget+=[180000,220000,150000][i]+clubIncome;if(clubIncome)toast('Match prize and '+fmt(clubIncome)+' club income earned');else toast('Match complete · prize money earned');state.reputation=Math.min(99,state.reputation+3);const avg=state.squad.reduce((a,p)=>a+p.rating,0)/state.squad.length;state.squad.forEach(p=>{if(p.rating<88&&Math.random()<.28)p.rating++});save();};
+document.querySelector('#fixtures').onclick=e=>{const b=e.target.closest('[data-play]');if(!b)return;const i=+b.dataset.play;if(state.played.includes(i)||state.squad.length===0)return toast('Sign at least one player first');state.played.push(i);state.week=Math.min(12,state.week+1);const clubIncome=state.clubIncomeCollectedWeek===state.week?0:state.ownedClubs.reduce((sum,id)=>sum+(clubs.find(c=>c.id===id)?.weekly||0),0);if(clubIncome)state.clubIncomeCollectedWeek=state.week;state.budget+=[180000,220000,150000][i]+clubIncome;if(clubIncome)toast('Match prize and '+fmt(clubIncome)+' club income earned');else toast('Match complete · prize money earned');state.reputation=Math.min(99,state.reputation+3);const avg=state.squad.reduce((a,p)=>a+p.rating,0)/state.squad.length;state.squad.forEach(p=>{if(p.rating<88&&Math.random()<.28)p.rating++});save();};
 
 document.querySelector('#life').addEventListener('click',e=>{
+ const sb=e.target.closest('[data-buy-share]');if(sb){const share=investments.find(x=>x.id===sb.dataset.buyShare);if(!share||state.shares.includes(share.id))return;if(state.budget<share.price)return toast('Not enough budget to buy '+share.name);state.budget-=share.price;state.shares.push(share.id);save();renderLife();toast(share.symbol+' shares purchased!');return}
  const pb=e.target.closest('[data-buy-property]');if(pb){const p=properties.find(x=>x.id===pb.dataset.buyProperty);if(!p||state.properties.includes(p.id))return;if(state.budget<p.price)return toast('Not enough budget to buy '+p.name);state.budget-=p.price;state.properties.push(p.id);state.reputation=Math.min(99,state.reputation+(p.type==='Personal Home'?2:4));save();renderLife();toast(p.name+' purchased!');return}
  const vb=e.target.closest('[data-buy-vehicle]');if(vb){const v=vehicles.find(x=>x.id===vb.dataset.buyVehicle);if(!v||state.vehicles.includes(v.id))return;if(state.budget<v.price)return toast('Not enough budget to buy '+v.name);state.budget-=v.price;state.vehicles.push(v.id);state.reputation=Math.min(99,state.reputation+v.prestige);save();renderLife();toast(v.name+' added to your garage!');return}
- if(e.target.id==='collectPropertyIncome'){const income=state.properties.reduce((sum,id)=>sum+(properties.find(p=>p.id===id)?.weekly||0),0);if(!income)return toast('Buy a rental building or restaurant to earn weekly income');state.budget+=income;save();toast('Collected '+fmt(income)+' from your properties')}
+ if(e.target.id==='collectPropertyIncome'){const income=state.properties.reduce((sum,id)=>sum+(properties.find(p=>p.id===id)?.weekly||0),0);if(!income)return toast('Buy a rental building or restaurant to earn weekly income');if(state.propertyIncomeCollectedWeek===state.week)return toast('This week’s property income has already been collected');state.budget+=income;state.propertyIncomeCollectedWeek=state.week;save();toast('Collected '+fmt(income)+' from your properties')}
+ if(e.target.id==='collectDividends'){const income=state.shares.reduce((sum,id)=>sum+(investments.find(s=>s.id===id)?.weekly||0),0);if(!income)return toast('Buy shares to earn dividends');if(state.dividendCollectedWeek===state.week)return toast('This week’s dividends have already been collected');state.budget+=income;state.dividendCollectedWeek=state.week;save();toast('Collected '+fmt(income)+' in dividends')}
 });
 render();
